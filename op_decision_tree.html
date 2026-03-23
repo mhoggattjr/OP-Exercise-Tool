@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O&P Exercise Scope Decision Tree</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f2744;
+    --teal: #1a7a6e;
+    --teal-light: #d5f0ec;
+    --amber: #c05c0a;
+    --amber-light: #fdecd8;
+    --sky: #1f6b8e;
+    --sky-light: #d6eaf3;
+    --red: #9b2335;
+    --red-light: #fce8eb;
+    --green: #1a6b3a;
+    --green-light: #d5f0e0;
+    --slate: #f4f6f9;
+    --white: #ffffff;
+    --text: #1a2535;
+    --muted: #5a6a7e;
+    --border: #dde3ec;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--slate);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--navy);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(15,39,68,0.3);
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: var(--teal);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    color: white;
+    line-height: 1.2;
+  }
+  .header-subtitle { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; font-weight: 300; }
+  .reset-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 8px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .reset-btn:hover { background: rgba(255,255,255,0.2); }
+
+  /* LAYOUT */
+  .main { display: flex; min-height: calc(100vh - 88px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: white;
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 88px;
+    height: calc(100vh - 88px);
+  }
+  .sidebar-title {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 24px 12px;
+  }
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 24px;
+    transition: background 0.15s;
+    cursor: default;
+    position: relative;
+  }
+  .step-item.active { background: var(--sky-light); }
+  .step-item.active::left { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--sky); }
+  .step-item.completed .step-num { background: var(--teal); color: white; }
+  .step-item.rejected .step-num { background: var(--red); color: white; }
+  .step-item.active .step-num { background: var(--sky); color: white; box-shadow: 0 0 0 3px var(--sky-light); }
+  .step-num {
+    width: 24px; height: 24px; min-width: 24px;
+    background: var(--border);
+    color: var(--muted);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    transition: all 0.3s;
+  }
+  .step-label { font-size: 12.5px; line-height: 1.4; color: var(--text); padding-top: 3px; }
+  .step-item.active .step-label { font-weight: 600; color: var(--sky); }
+  .step-item.completed .step-label { color: var(--muted); }
+
+  /* CONTENT */
+  .content {
+    flex: 1;
+    padding: 40px;
+    max-width: 800px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-bottom: 32px; }
+  .progress-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--sky), var(--teal));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* CARD */
+  .card {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 2px 16px rgba(15,39,68,0.06);
+    animation: slideIn 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, var(--navy) 0%, #1a3a60 100%);
+    color: white;
+  }
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .card-question {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    line-height: 1.25;
+    color: white;
+  }
+  .card-body { padding: 28px 32px; }
+
+  /* EXAMPLES */
+  .examples-box {
+    background: var(--sky-light);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    border-left: 3px solid var(--sky);
+  }
+  .examples-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sky);
+    margin-bottom: 10px;
+  }
+  .examples-list { list-style: none; }
+  .examples-list li {
+    font-size: 13.5px;
+    color: var(--navy);
+    padding: 3px 0 3px 20px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .examples-list li::before {
+    content: '→';
+    position: absolute; left: 0;
+    color: var(--sky);
+    font-weight: 600;
+  }
+
+  /* NOTE BOX */
+  .note-box {
+    background: var(--amber-light);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    border-left: 3px solid var(--amber);
+    display: flex; gap: 12px;
+  }
+  .note-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .note-text { font-size: 13px; color: #5a2d00; line-height: 1.6; }
+  .note-text strong { font-weight: 600; }
+
+  /* BUTTONS */
+  .btn-group { display: flex; gap: 12px; flex-direction: column; }
+  .btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-radius: 12px;
+    border: 2px solid;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.2s;
+    text-align: left;
+    background: white;
+  }
+  .btn-yes {
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  .btn-yes:hover {
+    background: var(--teal);
+    color: white;
+    transform: translateX(4px);
+    box-shadow: 0 4px 20px rgba(26,122,110,0.25);
+  }
+  .btn-no {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .btn-no:hover {
+    background: var(--red);
+    color: white;
+    transform: translateX(4px);
+    box-shadow: 0 4px 20px rgba(155,35,53,0.25);
+  }
+  .btn-caution {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  .btn-caution:hover {
+    background: var(--amber);
+    color: white;
+    transform: translateX(4px);
+    box-shadow: 0 4px 20px rgba(192,92,10,0.25);
+  }
+  .btn-arrow { font-size: 18px; opacity: 0.6; }
+
+  /* OUTCOMES */
+  .outcome-card {
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    animation: bounceIn 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes bounceIn {
+    0% { opacity: 0; transform: scale(0.9); }
+    60% { transform: scale(1.03); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .outcome-in { background: var(--green-light); border: 2px solid var(--green); }
+  .outcome-out { background: var(--red-light); border: 2px solid var(--red); }
+  .outcome-caution { background: var(--amber-light); border: 2px solid var(--amber); }
+  .outcome-refer { background: var(--sky-light); border: 2px solid var(--sky); }
+
+  .outcome-icon { font-size: 52px; margin-bottom: 16px; line-height: 1; }
+  .outcome-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+  .outcome-in .outcome-title { color: var(--green); }
+  .outcome-out .outcome-title { color: var(--red); }
+  .outcome-caution .outcome-title { color: var(--amber); }
+  .outcome-refer .outcome-title { color: var(--sky); }
+  .outcome-desc { font-size: 15px; line-height: 1.7; color: var(--text); max-width: 520px; margin: 0 auto 20px; }
+  .outcome-action {
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+    cursor: pointer;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+  }
+  .outcome-in .outcome-action { background: var(--green); color: white; }
+  .outcome-out .outcome-action { background: var(--red); color: white; }
+  .outcome-caution .outcome-action { background: var(--amber); color: white; }
+  .outcome-refer .outcome-action { background: var(--sky); color: white; }
+  .outcome-action:hover { opacity: 0.85; transform: scale(1.03); }
+
+  .checklist {
+    text-align: left;
+    margin: 20px auto;
+    max-width: 420px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .checklist-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .checklist li {
+    list-style: none;
+    font-size: 13.5px;
+    padding: 4px 0 4px 22px;
+    position: relative;
+    line-height: 1.5;
+  }
+  .checklist li::before { content: '✓'; position: absolute; left: 0; font-weight: 700; color: var(--green); }
+  .checklist-warn li::before { content: '!'; color: var(--amber); }
+  .checklist-ref li::before { content: '→'; color: var(--sky); }
+
+  /* FINAL TEST */
+  .final-test {
+    background: linear-gradient(135deg, var(--navy), #1a3a60);
+    border-radius: 16px;
+    padding: 32px;
+    color: white;
+    margin-bottom: 20px;
+    animation: slideIn 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
+  .final-test-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 12px; }
+  .final-test-q {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    line-height: 1.3;
+    margin-bottom: 20px;
+    font-style: italic;
+  }
+  .final-btn-group { display: flex; gap: 12px; }
+  .final-btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1);
+    color: white;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .final-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.5); }
+  .final-btn-yes:hover { background: var(--red); border-color: var(--red); }
+  .final-btn-no:hover { background: var(--teal); border-color: var(--teal); }
+
+  /* HISTORY */
+  .history {
+    margin-top: 28px;
+    border-top: 1px solid var(--border);
+    padding-top: 20px;
+  }
+  .history-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .history-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .history-q { color: var(--muted); flex: 1; }
+  .history-a {
+    font-weight: 600; padding: 3px 10px; border-radius: 99px; font-size: 12px;
+  }
+  .history-a.yes { background: var(--teal-light); color: var(--teal); }
+  .history-a.no { background: var(--red-light); color: var(--red); }
+  .history-a.caution { background: var(--amber-light); color: var(--amber); }
+
+  /* PRINT */
+  @media print {
+    .header, .sidebar, .reset-btn { display: none; }
+    .main { display: block; }
+    .content { padding: 0; max-width: 100%; }
+  }
+
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .content { padding: 20px; }
+    .card-header { padding: 20px; }
+    .card-body { padding: 20px; }
+    .card-question { font-size: 20px; }
+    .final-btn-group { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🦿</div>
+    <div>
+      <div class="header-title">O&P Exercise Scope Decision Tree</div>
+      <div class="header-subtitle">ABC Scope of Practice — Exercise Prescription Clinical Tool</div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="reset()">↺ Start Over</button>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-title">Checklist</div>
+    <div id="sidebar-steps"></div>
+  </div>
+
+  <div class="content">
+    <div class="progress-wrap">
+      <div class="progress-label" id="progress-label">Question 1 of 7</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+    <div id="main-content"></div>
+  </div>
+</div>
+
+<script>
+const steps = [
+  {
+    id: 1,
+    label: "Active O&P patient?",
+    question: "Is the patient currently receiving orthotic or prosthetic care from you?",
+    note: "Exercise must be tied to an active O&P treatment episode. You cannot prescribe exercise to a former patient or someone you are not currently treating.",
+    examples: null,
+    yes: 2,
+    no: "out1",
+  },
+  {
+    id: 2,
+    label: "Improves device use?",
+    question: "Is the exercise intended to improve use, control, comfort, or safety of the orthosis or prosthesis?",
+    note: "General fitness training is not within O&P scope. The exercise must have a clear connection to how the patient uses, tolerates, or functions with their device.",
+    examples: null,
+    yes: 3,
+    no: "out2",
+  },
+  {
+    id: 3,
+    label: "Addresses O&P impairment?",
+    question: "Does the exercise directly address an impairment that limits prosthetic or orthotic outcomes?",
+    note: null,
+    examples: [
+      "Weakness limiting stance stability in the prosthetic limb",
+      "Balance deficits limiting safe gait in the orthosis",
+      "Poor endurance limiting device tolerance",
+      "Hip flexor tightness compromising prosthetic alignment",
+      "Weak hip abductors causing Trendelenburg in a TF amputee",
+    ],
+    yes: 4,
+    no: "out3",
+  },
+  {
+    id: 4,
+    label: "Device-specific exercise?",
+    question: "Is the exercise device-specific or clearly transferable to device use?",
+    note: "The exercise should either be performed with the orthosis or prosthesis in place, OR be explicitly explained to the patient as preparation for improved device function.",
+    examples: [
+      "Hip abductor strengthening to reduce lateral trunk lean in a prosthetic socket",
+      "Balance training on the prosthetic limb",
+      "ROM work to optimize AFO fit and foot clearance",
+    ],
+    yes: 5,
+    no: "caution1",
+  },
+  {
+    id: 5,
+    label: "Education vs. therapy?",
+    question: "Are you educating or instructing the patient rather than providing a standalone therapy session?",
+    note: "O&P practitioners prescribe and educate — they do not provide ongoing therapeutic exercise sessions. Demonstration, instruction, and a home program handout are within scope. A 45-minute supervised exercise session is not.",
+    examples: [
+      "Demonstrating an exercise and providing written instructions ✅",
+      "Providing a home exercise program with follow-up at next visit ✅",
+      "Running a dedicated exercise session separate from O&P care ❌",
+    ],
+    yes: 6,
+    no: "caution2",
+  },
+  {
+    id: 6,
+    label: "Device optimization goal?",
+    question: "Is the goal device optimization — not rehabilitation of the underlying diagnosis?",
+    note: "There is an important distinction between prescribing exercise to optimize how a patient functions with their device, versus treating the underlying diagnosis. The latter belongs to PT, OT, or the referring physician.",
+    examples: [
+      "Exercise to improve prosthetic gait pattern ✅",
+      "Exercise to rehabilitate the stroke that caused the foot drop ❌",
+      "Residual limb conditioning for better socket fit ✅",
+    ],
+    yes: 7,
+    no: "out4",
+  },
+  {
+    id: 7,
+    label: "Red flags present?",
+    question: "Are there red flags that indicate a need for PT or medical referral?",
+    note: "Even when exercise is within scope, certain clinical presentations require referral or consultation before proceeding. Recognizing these protects your patient and your license.",
+    examples: [
+      "Pain that significantly limits movement or worsens with exercise",
+      "Recurrent falls or near-falls (≥2 in past 12 months)",
+      "New or unexplained neurological signs",
+      "Multisystem impairment requiring coordinated rehabilitation",
+      "Conditions requiring medical clearance (cardiac symptoms, uncontrolled DM, open wounds)",
+    ],
+    yes: "refer",
+    no: "final",
+    yesLabel: "Yes — red flags present",
+    noLabel: "No — no red flags identified",
+    yesStyle: "caution",
+    noStyle: "yes",
+  }
+];
+
+const outcomes = {
+  out1: {
+    type: "out",
+    icon: "🚫",
+    title: "Outside O&P Scope",
+    desc: "Exercise prescription requires an active O&P treatment relationship. Without a current treatment episode, exercise instruction falls outside the practitioner's scope.",
+    action: "Start a new patient evaluation before prescribing exercise",
+    checklist: ["Ensure an active O&P care episode is established", "Document the prosthetic/orthotic treatment plan first", "Consider referring to PT if no O&P indication exists"],
+    checklistType: "warn"
+  },
+  out2: {
+    type: "out",
+    icon: "🚫",
+    title: "Outside O&P Scope",
+    desc: "General fitness or wellness exercise that is not tied to orthotic or prosthetic function falls outside the ABC Scope of Practice.",
+    action: "Refer to PT, certified personal trainer, or exercise physiologist",
+    checklist: ["Document reason for not prescribing", "Refer to appropriate provider", "Revisit if a device-specific connection emerges"],
+    checklistType: "warn"
+  },
+  out3: {
+    type: "out",
+    icon: "🚫",
+    title: "Outside O&P Scope",
+    desc: "Without a direct link between the exercise and a prosthetic or orthotic impairment, the prescription falls outside established scope.",
+    action: "Identify the specific device-related impairment first",
+    checklist: ["Complete a functional assessment", "Identify the O&P-linked impairment", "If no link exists, refer to PT"],
+    checklistType: "warn"
+  },
+  out4: {
+    type: "out",
+    icon: "🚫",
+    title: "Outside O&P Scope",
+    desc: "Treating the underlying diagnosis rather than optimizing device function belongs to physical or occupational therapy, not O&P practice.",
+    action: "Refer to PT/OT for diagnosis-specific rehabilitation",
+    checklist: ["Document clinical rationale for referral", "Communicate O&P goals to the receiving provider", "Continue O&P care in parallel"],
+    checklistType: "ref"
+  },
+  caution1: {
+    type: "caution",
+    icon: "⚠️",
+    title: "Proceed with Caution",
+    desc: "The exercise may be within scope, but without a clear device-specific connection it creates scope creep risk. Document your clinical rationale carefully and consider a PT consult.",
+    action: "Document rationale clearly; consider PT co-management",
+    checklist: ["Write a clear rationale linking exercise to device function", "Discuss with PT if involved", "Reframe exercise in O&P terms for patient education"],
+    checklistType: "warn"
+  },
+  caution2: {
+    type: "caution",
+    icon: "⚠️",
+    title: "Risk of Scope Creep",
+    desc: "Providing an ongoing supervised exercise session — rather than instruction and education — moves into PT territory. Reframe the intervention as instruction with a home program.",
+    action: "Restructure as demonstration + home exercise program",
+    checklist: ["Provide demonstration and written HEP", "Limit hands-on time to instruction, not therapy", "Refer to PT for supervised therapeutic exercise"],
+    checklistType: "warn"
+  },
+  refer: {
+    type: "refer",
+    icon: "🔁",
+    title: "Refer to PT / Medical Provider",
+    desc: "Red flags are present that require a higher level of clinical evaluation before proceeding with exercise prescription. A warm handoff to PT or the referring physician is appropriate.",
+    action: "Initiate referral; document red flags in your clinical note",
+    checklist: ["Document the specific red flag(s) identified", "Notify the referring physician if medically urgent", "Communicate O&P goals to PT for coordinated care", "Continue O&P care while referral is in process if safe"],
+    checklistType: "ref"
+  },
+  "in": {
+    type: "in",
+    icon: "✅",
+    title: "Within O&P Scope",
+    desc: "This exercise prescription is within the ABC Scope of Practice. You may proceed — and must document the clinical rationale linking the exercise to the prosthetic or orthotic treatment goal.",
+    action: "Proceed and document the O&P clinical rationale",
+    checklist: [
+      "Document: exercise name, sets/reps, frequency",
+      "Document: clinical rationale (link to O&P outcome)",
+      "Document: patient education provided + comprehension confirmed",
+      "Set a SMART goal with reassessment date",
+      "Provide written home exercise program",
+    ],
+    checklistType: "in"
+  }
+};
+
+let currentStep = 1;
+let history = [];
+
+function getStep(id) {
+  return steps.find(s => s.id === id);
+}
+
+function renderSidebar() {
+  const container = document.getElementById('sidebar-steps');
+  const completedIds = history.map(h => h.stepId);
+  const rejectedIds = history.filter(h => h.ans !== 'yes').map(h => h.stepId);
+
+  container.innerHTML = steps.map(s => {
+    let cls = '';
+    if (s.id === currentStep && typeof currentStep === 'number') cls = 'active';
+    else if (rejectedIds.includes(s.id)) cls = 'rejected';
+    else if (completedIds.includes(s.id)) cls = 'completed';
+
+    let numContent = s.id;
+    if (rejectedIds.includes(s.id)) numContent = '✗';
+    else if (completedIds.includes(s.id)) numContent = '✓';
+
+    return `<div class="step-item ${cls}">
+      <div class="step-num">${numContent}</div>
+      <div class="step-label">${s.label}</div>
+    </div>`;
+  }).join('') + `<div class="step-item ${currentStep === 'final' || typeof currentStep === 'string' && currentStep.startsWith('out') || currentStep === 'refer' || currentStep === 'caution' ? 'active' : ''}">
+    <div class="step-num">✦</div>
+    <div class="step-label">Final 1-Sentence Test</div>
+  </div>`;
+}
+
+function renderProgress() {
+  const total = 8; // 7 questions + final
+  const done = history.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+
+  if (typeof currentStep === 'number') {
+    document.getElementById('progress-label').textContent = `Question ${currentStep} of 7`;
+  } else if (currentStep === 'final') {
+    document.getElementById('progress-label').textContent = 'Final Check — Almost there!';
+  } else {
+    document.getElementById('progress-label').textContent = 'Complete';
+  }
+}
+
+function renderHistory() {
+  if (history.length === 0) return '';
+  return `<div class="history">
+    <div class="history-title">Your Answers So Far</div>
+    ${history.map(h => {
+      const step = getStep(h.stepId);
+      if (!step) return '';
+      const cls = h.ans === 'yes' ? 'yes' : h.ans === 'caution' ? 'caution' : 'no';
+      const label = h.ans === 'yes' ? (step.noLabel ? step.noLabel.replace('No', 'No') && 'No red flags' : 'Yes') : h.ans === 'caution' ? 'Caution' : (step.yesLabel ? 'Red flags present' : 'No');
+      const display = h.ans === 'yes' ? (step.id === 7 ? 'No red flags' : 'Yes') : h.ans === 'caution' ? 'Caution' : (step.id === 7 ? 'Red flags present' : 'No');
+      return `<div class="history-item">
+        <div class="history-q">Q${h.stepId}: ${step.label}</div>
+        <div class="history-a ${cls}">${display}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderQuestion(step) {
+  const yesStyle = step.yesStyle || 'yes';
+  const noStyle = step.noStyle || 'no';
+  const yesLabel = step.yesLabel || 'Yes — continue';
+  const noLabel = step.noLabel || 'No — stop here';
+
+  const examplesHtml = step.examples ? `
+    <div class="examples-box">
+      <div class="examples-title">Clinical Examples</div>
+      <ul class="examples-list">
+        ${step.examples.map(e => `<li>${e}</li>`).join('')}
+      </ul>
+    </div>` : '';
+
+  const noteHtml = step.note ? `
+    <div class="note-box">
+      <div class="note-icon">💡</div>
+      <div class="note-text">${step.note}</div>
+    </div>` : '';
+
+  const yesNext = step.yes;
+  const noNext = step.no;
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <div class="card-tag">📋 Question ${step.id} of 7</div>
+        <div class="card-question">${step.question}</div>
+      </div>
+      <div class="card-body">
+        ${noteHtml}
+        ${examplesHtml}
+        <div class="btn-group">
+          <button class="btn btn-${yesStyle}" onclick="answer(${step.id}, 'yes', '${yesNext}')">
+            <span>${yesLabel}</span>
+            <span class="btn-arrow">→</span>
+          </button>
+          <button class="btn btn-${noStyle}" onclick="answer(${step.id}, 'no', '${noNext}')">
+            <span>${noLabel}</span>
+            <span class="btn-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    ${renderHistory()}
+  `;
+}
+
+function renderFinalTest() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="final-test">
+      <div class="final-test-label">✦ Final 1-Sentence Test</div>
+      <div class="final-test-q">"Would this exercise still be necessary if the patient did not have an orthosis or prosthesis?"</div>
+      <div class="final-btn-group">
+        <button class="final-btn final-btn-yes" onclick="answer('final', 'yes', 'out_final')">
+          Yes — probably still needed
+        </button>
+        <button class="final-btn final-btn-no" onclick="answer('final', 'no', 'in')">
+          No — it exists because of the device
+        </button>
+      </div>
+    </div>
+    ${renderHistory()}
+  `;
+}
+
+function renderOutcome(key) {
+  const o = outcomes[key];
+  const typeClass = `outcome-${o.type}`;
+
+  const checkClass = o.checklistType === 'warn' ? 'checklist-warn' : o.checklistType === 'ref' ? 'checklist-ref' : '';
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="outcome-card ${typeClass}">
+      <div class="outcome-icon">${o.icon}</div>
+      <div class="outcome-title">${o.title}</div>
+      <div class="outcome-desc">${o.desc}</div>
+      <div class="checklist ${checkClass}">
+        <div class="checklist-title">${o.type === 'in' ? 'Documentation Checklist' : o.type === 'refer' ? 'Next Steps' : 'Action Items'}</div>
+        ${o.checklist.map(c => `<li>${c}</li>`).join('')}
+      </div>
+      <button class="outcome-action" onclick="reset()">${o.action ? 'Start Over' : 'Start Over'}</button>
+    </div>
+    ${renderHistory()}
+  `;
+
+  document.getElementById('progress-fill').style.width = '100%';
+  document.getElementById('progress-label').textContent = 'Complete';
+}
+
+function answer(stepId, ans, next) {
+  history.push({ stepId, ans });
+
+  if (next === 'final') {
+    currentStep = 'final';
+    renderProgress();
+    renderSidebar();
+    renderFinalTest();
+  } else if (next === 'in' || next === 'out_final') {
+    currentStep = 'done';
+    renderSidebar();
+    renderOutcome(next === 'out_final' ? 'out_final_x' : 'in');
+  } else if (outcomes[next]) {
+    currentStep = 'done';
+    renderSidebar();
+    renderOutcome(next);
+  } else {
+    const nextNum = parseInt(next);
+    currentStep = nextNum;
+    renderProgress();
+    renderSidebar();
+    renderQuestion(getStep(nextNum));
+  }
+}
+
+// Handle the out_final case
+outcomes['out_final_x'] = {
+  type: "out",
+  icon: "🚫",
+  title: "Likely Outside O&P Scope",
+  desc: "If this exercise would be necessary regardless of the prosthesis or orthosis, it is likely treating the underlying condition rather than optimizing device use — which falls outside the ABC Scope of Practice.",
+  action: "Refer to PT or OT for this exercise component",
+  checklist: ["Consider whether a device-specific version of the exercise exists", "Refer to PT for the general rehabilitative component", "Continue O&P device management in parallel"],
+  checklistType: "warn"
+};
+
+function reset() {
+  currentStep = 1;
+  history = [];
+  renderProgress();
+  renderSidebar();
+  renderQuestion(getStep(1));
+}
+
+// Init
+reset();
+</script>
+</body>
+</html>
